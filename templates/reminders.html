@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Напоминания{% endblock %}
+{% block body %}
+<div class="medium">
+  <div class="page-title"><h1>Напоминания</h1>
+    {% if choices %}<button class="soft" data-open="new-task">{{ icon('plus',18) }}Напоминание</button>{% endif %}
+  </div>
+  <div class="tabs">
+    <a href="/reminders" {% if not done %}aria-current="true"{% endif %}>В планах</a>
+    <a href="/reminders?status=done" {% if done %}aria-current="true"{% endif %}>Выполненные</a>
+  </div>
+  <section class="card agenda">
+  {% for t in rows %}
+    {% if loop.changed(t.due) %}<h2 class="{{ 'red' if t.due < today and not done }}">{{ t.due|date_label }}{% if t.due < today and not done %} · просрочено{% endif %}</h2>{% endif %}
+    <div class="item" id="task-{{ t.id }}">
+      {{ check(t,"reminders",done) }}
+      <a class="person" href="/contacts/{{ t.contact_id }}">{{ avatar(t) }}<div><b>{{ t.name }}</b><span>{{ t.task }}</span></div></a>
+      {% if not done %}<button class="square" data-open="edit-task" data-url="/reminders/{{ t.id }}/edit" data-date="{{ t.due }}" data-task="{{ t.task }}" aria-label="Изменить напоминание" title="Изменить текст или дату">{{ icon('pencil',16) }}</button>{% endif %}
+      <form method="post" action="/reminders/{{ t.id }}/delete" data-confirm="Удалить напоминание «{{ t.task }}»?">{{ token() }}<button class="square" aria-label="Удалить напоминание">{{ icon('trash-2',17) }}</button></form>
+    </div>
+  {% else %}
+    <div class="empty">
+      {% if not choices %}<p>Сначала добавьте человека, с которым хотите связаться.</p><a class="primary" href="/contacts/new">Новый контакт</a>
+      {% elif done %}<p>Здесь появятся выполненные напоминания.</p>
+      {% else %}<p>Пока нет планов.</p><button class="soft" data-open="new-task">Запланировать общение</button>{% endif %}
+    </div>
+  {% endfor %}
+  </section>
+  <p class="subtle">Напоминания отображаются внутри SunTouch. Выполнение не добавляет запись в историю общения.</p>
+</div>
+{{ reminder_form(choices) }}
+{% call modal("edit-task","Изменить напоминание") %}
+<form method="post" class="fields">{{ token() }}
+  <label>О чём напомнить<input name="task" required maxlength="120" pattern=".*\S.*"></label>
+  <label>Дата<input type="date" name="due" required></label>
+  <button class="primary">Сохранить</button>
+</form>
+{% endcall %}
+{% endblock %}

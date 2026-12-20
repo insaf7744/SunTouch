@@ -1,0 +1,3 @@
+*.pdf binary
+*.whl binary
+*.command text eol=lf

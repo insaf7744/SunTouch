@@ -1,0 +1,86 @@
+{% macro icon(name, size=19) -%}
+<svg class="icon" width="{{ size }}" height="{{ size }}" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"></use></svg>
+{%- endmacro %}
+
+{% macro token() %}<input type="hidden" name="csrf" value="{{ csrf }}">{% endmacro %}
+
+{% macro avatar(p, size=44) -%}
+{% if p.photo %}<img class="avatar" width="{{ size }}" height="{{ size }}" src="{{ p.photo }}" alt="">
+{% else %}<span class="avatar initials" style="--size:{{ size }}px" aria-hidden="true">{% for word in p.name.split()[:2] %}{{ word[0]|upper }}{% endfor %}</span>{% endif %}
+{%- endmacro %}
+
+{% macro stack(people) %}
+<div class="stack">
+  {% for p in people[:6] %}
+    <a href="/contacts/{{ p.id }}" data-tip="{{ p.name }}" aria-label="{{ p.name }}">{{ avatar(p, 49) }}</a>
+  {% endfor %}
+  {% if people|length > 6 %}<a class="more" href="/contacts?circle=Избранные" aria-label="+{{ people|length - 6 }} · Все избранные">+{{ people|length - 6 }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro heading(text, symbol, url='', count=none, expand=false) %}
+<div class="section-title">
+  <h2>{{ icon(symbol,21) }}{{ text }}{% if count is not none %}<span class="badge">{{ count }}</span>{% endif %}</h2>
+  {% if url %}<a class="square" href="{{ url }}" aria-label="Открыть раздел «{{ text }}»">{{ icon('expand' if expand else 'arrow-up-right',18) }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro modal(id, title) %}
+<dialog id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <div class="section-title"><h2 id="{{ id }}-title">{{ title }}</h2><button class="square" type="button" data-close aria-label="Закрыть">{{ icon('x') }}</button></div>
+  {{ caller() }}
+</dialog>
+{% endmacro %}
+
+{% macro check(t, source, done=false) %}
+<form action="{{ url_for('pages.change_reminder',rid=t.id,action='restore' if done else 'done',**(filters|default({}))) }}" method="post">
+  {{ token() }}<input type="hidden" name="source" value="{{ source }}">
+  <button class="check {{ 'checked' if done }}" aria-label="{{ 'Вернуть в планы' if done else 'Выполнить' }} — {{ t.task }}" title="{{ 'Вернуть в планы' if done else 'Выполнить' }}">{{ icon('check',15) }}</button>
+</form>
+{% endmacro %}
+
+{% macro reminder_form(choices, cid=none) %}
+{% call modal("new-task", "Новое напоминание") %}
+<form action="{{ url_for('pages.new_reminder',**(filters|default({}))) }}" method="post" class="fields">{{ token() }}
+  {% if cid %}<input type="hidden" name="contact_id" value="{{ cid }}"><input type="hidden" name="source" value="detail">
+  {% else %}<label>Контакт<select name="contact_id" required><option value="">Выберите человека</option>
+  {% for p in choices %}<option value="{{ p.id }}">{{ p.name }} · {{ p.phone }}</option>{% endfor %}</select></label>{% endif %}
+  <label>О чём напомнить<input name="task" required maxlength="120" placeholder="Например, показать макет" pattern=".*\S.*"></label>
+  <label>Дата<input type="date" name="due" required value="{{ today }}"></label>
+  <button class="primary">Создать напоминание</button>
+</form>
+{% endcall %}
+{% endmacro %}
+
+{% macro link_form(cid, others, source, name, target=none) %}
+{% call modal("new-link", "Добавить связь") %}
+{% if others %}
+<form action="{{ url_for('pages.add_link',cid=cid,**(filters|default({}))) }}" method="post" class="fields">{{ token() }}
+  <input type="hidden" name="source" value="{{ source }}">
+  <small>Выбранный контакт — {{ name }}</small>
+  <label>С кем связать<select name="other" required><option value="">Выберите контакт</option>
+    {% for p in others %}<option value="{{ p.id }}" {% if target==p.id %}selected{% endif %}>{{ p.name }} · {{ p.phone }}</option>{% endfor %}</select></label>
+  <label>Как знакомы<select name="label">{% for label in labels %}<option>{{ label }}</option>{% endfor %}</select></label>
+  <button class="primary">Добавить связь</button>
+</form>
+{% else %}<p>Нет свободных пар. Добавьте ещё один контакт.</p><a class="primary" href="/contacts/new">Новый контакт</a>{% endif %}
+{% endcall %}
+{% endmacro %}
+
+{% macro canvas(graph, focus=none, path=[], end=none) %}
+<div class="canvas">
+  {% if graph.nodes %}
+  <script type="application/json" id="network">{{ dict(graph, focus=focus, path=path, end=end, book=book)|tojson }}</script>
+  <div class="viewport" aria-label="Интерактивный граф знакомств">
+    <div class="plane"><svg class="edges" aria-hidden="true"></svg></div>
+  </div>
+  <div class="zoom">
+    <button title="Уменьшить" aria-label="Уменьшить" data-zoom="out">{{ icon('minus',17) }}</button>
+    <button title="Увеличить" aria-label="Увеличить" data-zoom="in">{{ icon('plus',17) }}</button>
+    <button aria-label="Сбросить расположение и масштаб" title="Сбросить расположение и масштаб" data-zoom="reset">{{ icon('scan',16) }}</button>
+  </div>
+  <noscript>Включите JavaScript для карты. Все связи доступны в карточках контактов.</noscript>
+  <script src="/static/graph.js" defer></script>
+  {% else %}<div class="empty"><p>Здесь появятся ваши знакомства.</p><a class="soft" href="/contacts/new">Добавить контакт</a></div>{% endif %}
+</div>
+{% endmacro %}

@@ -1,0 +1,41 @@
+<details class="card graph-details" id="explain">
+  <summary>Как построен граф</summary>
+  <div class="explanation">
+    <section>
+      <h2>Карта из SQLite</h2>
+      <p>Контактов — {{ graph.nodes|length }}, связей — {{ graph.edges|length }}.
+      Строки с одинаковым id дают один портрет. Если b не пусто, пара id и b даёт линию.</p>
+      <pre>{{ map_sql|trim }}</pre>
+      <p>Для списка выбора нужен телефон. В массиве узлов для JavaScript остаются только id, имя и адрес фотографии.</p>
+      <details>
+        <summary>Данные для graph.js</summary>
+        <pre>{{ dict(nodes=graph.nodes, edges=graph.edges, focus=focus, end=end, path=path)|tojson(indent=2) }}</pre>
+      </details>
+    </section>
+    <section>
+      {% if end %}
+      <h2>Поиск от № {{ focus }} до № {{ end }}</h2>
+      <p>SQLite выдаёт шаги по возрастанию глубины. Здесь показано первое появление каждого контакта до остановки поиска.</p>
+      <table>
+        <thead><tr><th>Слой</th><th>Контакт</th><th>Откуда</th></tr></thead>
+        <tbody>
+        {% for depth, cid, via in trace %}
+          <tr{% if cid in path %} class="on-route"{% endif %}>
+            <td>{{ depth }}</td><td><a href="/contacts/{{ cid }}">{{ cid }} · {{ contacts[cid].name }}</a></td><td>{{ via if via is not none else 'Старт' }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% if path %}<p>По столбцу «Откуда» идём от цели к началу. После разворота получаем <strong>{{ path|join(' → ') }}</strong>. На карте подсвечены только соседние пары этого пути.</p>
+      {% else %}<p>Вершина № {{ end }} недостижима из № {{ focus }}.</p>{% endif %}
+      <details><summary>Рекурсивный SQL</summary>
+        <p><code>:start = {{ focus }}</code> · <code>:max_depth = {{ contacts|length - 1 }}</code></p>
+        <pre>{{ levels_sql|trim }}</pre>
+      </details>
+      {% else %}
+      <h2>Связи выбранного контакта</h2>
+      <p>У контакта № {{ focus }} прямых связей — {{ neighbors|length }}. Учитываются оба конца каждой пары. Выберите второго человека и нажмите «Найти путь», чтобы увидеть шаги рекурсивного запроса.</p>
+      {% endif %}
+    </section>
+  </div>
+</details>

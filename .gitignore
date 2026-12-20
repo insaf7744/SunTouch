@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+instance/
+*.db*
+.DS_Store
+.session-key
+
+.env
+.env.*
+.idea/
+.vscode/
+docs/references/

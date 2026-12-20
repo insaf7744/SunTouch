@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Запись недоступна' if error.code == 404 else 'Действие не выполнено' }}{% endblock %}
+{% block body %}
+<section class="card empty">
+  <h1>{{ self.title() }}</h1>
+  <p>{% if error.code==404 %}Запись могла быть удалена. Остальные контакты доступны в списке.
+    {% elif error.code==413 %}Файл слишком большой. Выберите фото до 5 МБ.
+    {% elif error.code==405 %}Откройте карточку, чтобы внести изменения.
+    {% else %}{{ error.description }}{% endif %}</p>
+  <a class="primary" href="/contacts">К списку контактов</a>
+</section>
+{% endblock %}

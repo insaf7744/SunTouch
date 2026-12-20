@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}API контактов{% endblock %}
+{% block body %}
+<section class="card">
+  <p class="eyebrow">Интеграция</p>
+  <h1>API контактов</h1>
+  <p>REST-операции используют ту же проверку и тот же сервис, что и страницы SunTouch. Тело запроса и ответа — JSON.</p>
+  <p><a class="soft" href="/api/openapi.json">Открыть описание OpenAPI</a></p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Метод</th><th>Адрес</th><th>Результат</th></tr></thead>
+    <tbody>
+      <tr><td>GET</td><td><code>/api/v1/contacts</code></td><td>Список; необязательный поиск через <code>?q=</code></td></tr>
+      <tr><td>POST</td><td><code>/api/v1/contacts</code></td><td>Создаёт карточку, ответ 201 и заголовок Location</td></tr>
+      <tr><td>GET</td><td><code>/api/v1/contacts/1</code></td><td>Одна карточка</td></tr>
+      <tr><td>PUT</td><td><code>/api/v1/contacts/1</code></td><td>Обновляет карточку по полю revision; конфликт версии — 409</td></tr>
+      <tr><td>DELETE</td><td><code>/api/v1/contacts/1</code></td><td>Удаляет карточку и зависимые записи; ответ 204</td></tr>
+    </tbody>
+  </table></div>
+  <h2>Пример</h2>
+  <pre><code>curl -X POST http://127.0.0.1:5055/api/v1/contacts \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Маша","phone":"+7 900 000-00-01","email":"masha@example.org","circle":"Работа"}'</code></pre>
+</section>
+{% endblock %}

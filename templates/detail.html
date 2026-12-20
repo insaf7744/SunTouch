@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }}{% endblock %}
+{% block body %}
+<a class="back" href="{{ url_for('pages.contacts',**filters) }}">{{ icon('chevron-left',17) }}Контакты</a>
+<div class="columns">
+<div class="side">
+  <section class="card bio">
+    <div class="row"><span class="tag">{{ p.circle }}</span>
+    <form method="post" action="{{ url_for('pages.favorite',cid=p.id,**filters) }}">{{ token() }}
+      <button class="square {{ 'gold' if p.favorite }}" aria-label="{{ 'Убрать из избранного' if p.favorite else 'В избранное' }}" aria-pressed="{{ 'true' if p.favorite else 'false' }}">{{ icon('star',21) }}</button>
+    </form></div>
+    {{ avatar(p,94) }}<h1>{{ p.name }}</h1><p class="subtle">{{ p.role }}</p>
+    <div class="lines">
+      <a href="tel:{{ p.phone }}">{{ icon('phone',17) }}{{ p.phone }}</a>
+      <a href="mailto:{{ p.email }}">{{ icon('mail',17) }}{{ p.email }}</a>
+    </div>
+    {% if p.note %}<p class="note">{{ p.note }}</p>{% endif %}
+    <div class="row"><a class="soft grow" href="{{ url_for('pages.edit',cid=p.id,**filters) }}">{{ icon('pencil',17) }}Изменить</a>
+    <form method="post" action="{{ url_for('pages.delete',cid=p.id,**filters) }}" data-confirm="Удалить контакт «{{ p.name }}» вместе со связями, напоминаниями и историей общения? Остальные люди останутся в списке.">{{ token() }}<button aria-label="Удалить контакт" class="soft red">{{ icon('trash-2',17) }}</button></form></div>
+  </section>
+  <section class="card" id="links">
+    {{ heading('Связи','waypoints','/graph?focus='~p.id,links|length) }}
+    {% for c in links %}
+    <div class="item"><a class="person" href="/contacts/{{ c.id }}">{{ avatar(c,40) }}<div><b>{{ c.name }}</b><small>{{ c.label }}</small></div></a>
+    <form method="post" action="{{ url_for('pages.remove_link', cid=p.id,other=c.id,**filters) }}" data-confirm="Убрать связь с контактом «{{ c.name }}»? Обе карточки сохранятся.">{{ token() }}<button class="square" aria-label="Убрать связь с {{ c.name }}">{{ icon('unlink',16) }}</button></form></div>
+    {% endfor %}
+    <button class="soft wide" data-open="new-link">{{ icon('plus',17) }}Добавить связь</button>
+  </section>
+</div>
+<div class="side">
+  <section class="card" id="plans">
+    <div class="section-title"><h2>{{ icon('bell',21) }}Напоминания</h2><button class="soft add-log" data-open="new-task" aria-label="Добавить напоминание">{{ icon('plus',17) }}Добавить</button></div>
+    {% for t in pending %}<div class="item" id="task-{{ t.id }}"><div><b>{{ t.task }}</b><small class="{{ 'red' if t.due < today }}">{{ t.due|date_label }}</small></div>{{ check(t,"detail") }}</div>
+    {% else %}<p class="subtle">Нет запланированных дел.</p>{% endfor %}
+  </section>
+  <section class="card" id="history">
+    <div class="section-title"><h2>{{ icon('history',21) }}История общения</h2><button class="soft add-log" data-open="log" aria-label="Записать общение">{{ icon('plus',17) }}Записать</button></div>
+    {% for i in history %}
+    <div class="item record" id="event-{{ i.id }}"><div><small>{{ i.day|date_label(false) }}</small><b>{{ i.kind }}</b>{% if i.note %}<p class="note">{{ i.note }}</p>{% endif %}</div>
+    <form action="{{ url_for('pages.delete_entry',item=i.id,**filters) }}" method="post" data-confirm="Удалить запись из истории общения?">{{ token() }}<button class="square" aria-label="Удалить запись">{{ icon('trash-2',16) }}</button></form></div>
+    {% endfor %}
+    {% if not history %}<p class="subtle">Запишите первую встречу, звонок или переписку.</p>{% endif %}
+  </section>
+</div>
+</div>
+{{ reminder_form([],p.id) }}{{ link_form(p.id,others,'detail',p.name) }}
+{% call modal("log", "Записать общение") %}
+<form action="{{ url_for('pages.log_meeting',cid=p.id,**filters) }}" method="post" class="fields">{{ token() }}
+  <label>Формат<select name="kind">{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></label>
+  <label>Дата<input type="date" name="day" required value="{{ today }}" max="{{ today }}"></label>
+  <label>О чём говорили<textarea name="note" rows="4" maxlength="500" placeholder="Договорились встретиться в мае"></textarea></label>
+  <button class="primary">Сохранить</button>
+</form>
+{% endcall %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% from "ui.html" import icon, modal, token, avatar, check, heading, stack, canvas, reminder_form, link_form with context %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Обзор{% endblock %} · SunTouch</title>
+  <link rel="icon" href="/static/sun.svg">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" href="/"><img src="/static/sun.svg" width="36" height="36" alt="">SunTouch</a>
+  <nav aria-label="Разделы">
+  {% for page, url, symbol, label in [('home','/','layout-grid','Обзор'),('contacts','/contacts','users','Контакты'),('graph','/graph','waypoints','Граф связей'),('reminders','/reminders','bell','Напоминания')] %}
+    <a href="{{ url }}" {% if active==page %}aria-current="page"{% endif %}>{{ icon(symbol,18) }}{{ label }}</a>
+  {% endfor %}
+  </nav>
+  <div class="actions">
+    <button class="search-btn" data-open="search" aria-label="Найти контакт" title="Поиск (⌘ K)">{{ icon('search',21) }}</button>
+    <a class="primary create" href="{{ url_for('pages.edit', **(filters|default({}))) }}" aria-label="Новый контакт">{{ icon('plus',19) }}<span>Новый контакт</span></a>
+    <button class="user" data-open="profile" aria-label="Мой профиль">{{ avatar(dict(photo='/static/portraits/4.jpg'),38) }}</button>
+  </div>
+</header>
+<main class="wrap">{% block body %}{% endblock %}</main>
+{% call modal("search", "Поиск контактов") %}
+  <form action="/contacts" class="fields"><input autofocus name="q" type="search" placeholder="Имя, телефон, почта или занятие" aria-label="Запрос" required><button class="primary">Найти</button></form>
+{% endcall %}
+{% call modal("profile", "Мой профиль") %}
+  <form method="post" action="/profile" class="fields">{{ token() }}
+    <label>Имя в приветствии<input name="name" value="{{ owner }}" required maxlength="32" pattern=".*\S.*"></label>
+    <small>Личная адресная книга на этом компьютере. Напоминания видны только в SunTouch.</small>
+    <button class="primary">Сохранить</button>
+  </form>
+{% endcall %}
+{% call modal("confirm", "Подтвердите удаление") %}
+  <p id="question"></p><div class="row end"><button data-close class="soft">Отмена</button><button id="accept" class="danger">Удалить</button></div>
+{% endcall %}
+{% for msg in get_flashed_messages() %}<div class="toast" role="status">{{ icon('check',18) }}{{ msg }}
+{% if undo %}<form action="{{ url_for('pages.change_reminder',rid=undo[0],action='restore', **(filters|default({}))) }}" method="post">
+  {{ token() }}<input type="hidden" name="source" value="{{ undo[1] or '' }}">
+  <button>Отменить</button>
+</form>{% endif %}</div>{% endfor %}
+</body>
+</html>

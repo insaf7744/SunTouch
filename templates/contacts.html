@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Контакты{% endblock %}
+{% block body %}
+<div class="page-title"><h1>Контакты <span>{{ rows|length ~ " из " if group or query }}{{ total }}</span></h1>
+<form class="filter" action="/contacts">{{ icon('search',18) }}
+  <input name="q" value="{{ query }}" placeholder="Поиск по контактам" aria-label="Поиск по контактам" type="search">
+  {% if group %}<input type="hidden" name="circle" value="{{ group }}">{% endif %}
+  {% if query %}<a class="clear-search" href="{{ url_for('pages.contacts',circle=group or none) }}" aria-label="Очистить поиск">{{ icon("x",17) }}</a>{% endif %}
+  <button aria-label="Искать">{{ icon('arrow-right',18) }}</button>
+</form></div>
+<div class="tabs">
+  {% for text in ['Все','Избранные','Давно не общались'] + circles|list %}
+  {% set key = '' if text=='Все' else text %}
+  <a href="{{ url_for('pages.contacts', circle=key or none, q=query or none) }}" {% if key==group %}aria-current="true"{% endif %}>{{ text }}</a>
+  {% endfor %}
+</div>
+{% if group == 'Давно не общались' %}<p class="subtle hint">Последняя запись была 30 дней назад или раньше. Сначала показаны контакты без истории.</p>{% endif %}
+<div class="directory">
+{% for p in rows %}
+  <article class="card contact">
+    <div class="row"><span class="tag">{{ p.circle }}</span>{% if p.favorite %}{{ icon('star',18) }}{% endif %}</div>
+    <a class="profile-link" href="{{ url_for('pages.detail',cid=p.id,**filters) }}">{{ avatar(p,76) }}<h2>{{ p.name }}</h2><small>{{ p.role }}</small></a>
+    <div class="lines">
+      <a href="tel:{{ p.phone }}">{{ icon('phone',16) }}{{ p.phone }}</a>
+      <a href="mailto:{{ p.email }}">{{ icon('mail',16) }}{{ p.email }}</a>
+      <small>{{ icon('history',16) }}{{ p.last_day|date_label if p.last_day else 'Нет записей об общении' }}</small>
+    </div>
+  </article>
+{% else %}
+  <section class="card empty full">
+    {% if total %}<h2>Совпадений нет</h2><a class="soft" href="/contacts">Показать все контакты</a>
+    {% else %}<h2>Пока нет контактов</h2><a class="primary" href="/contacts/new">Добавить первый контакт</a>{% endif %}
+  </section>
+{% endfor %}
+</div>
+{% endblock %}

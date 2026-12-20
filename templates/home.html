@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <div class="sunrise"></div>
+  <div class="date">{{ icon('calendar-days',17) }}{{ weekday }}, {{ today|date_label(false) }}</div>
+  <h1>Привет, {{ owner }}!</h1>
+  {% set n = graph.nodes|length %}{% set e = graph.edges|length %}
+  <div class="stats">
+    <a href="/contacts">{{ icon('users',18) }}{{ n }} {{ plural(n,'контакт','контакта','контактов') }}</a>
+    <a href="/graph">{{ icon('waypoints',18) }}{{ e }} {{ plural(e,'связь','связи','связей') }}</a>
+    <a href="/reminders">{{ icon('bell',17) }}{{ due|length }} на сегодня</a>
+  </div>
+</section>
+<div class="dashboard">
+  <section class="card map">
+    {{ heading('Граф связей', 'waypoints', '/graph', expand=true) }}
+    {{ canvas(graph) }}
+  </section>
+  <div class="side">
+    <section class="card">
+      {{ heading('На сегодня','bell','/reminders',due|length) }}
+      {% for t in due[:3] %}
+      <div class="item">
+        <a class="person" title="{{ t.task }}" href="/contacts/{{ t.contact_id }}#plans">{{ avatar(t,46) }}<div><b>{{ t.name }}</b><small>{% if t.due < today %}<em>{{ t.due|date_label }} · </em>{% endif %}{{ t.task }}</small></div></a>
+        {{ check(t,"home") }}
+      </div>
+      {% else %}<div class="empty"><p>На сегодня всё готово.</p><a href="/reminders" class="soft">Посмотреть планы</a></div>{% endfor %}
+      {% if due|length > 3 %}<a class="subtle" href="/reminders">Ещё {{ due|length - 3 }} →</a>{% endif %}
+    </section>
+    <section class="card favorites">
+      {{ heading('Избранные','star','/contacts?circle=Избранные') }}
+      {% if favorites %}{{ stack(favorites) }}{% else %}<a href="/contacts" class="subtle">Отметьте звёздочкой близких людей →</a>{% endif %}
+    </section>
+  </div>
+</div>
+<section class="card recent">
+  {{ heading('Недавнее общение','history') }}
+  {% for i in recent %}
+  <a class="event" href="/contacts/{{ i.contact_id }}#history">
+    <div class="person">{{ avatar(i,40) }}<b>{{ i.name }}</b></div>
+    <small>{{ icon({'Звонок':'phone','Встреча':'coffee','Видеозвонок':'video','Переписка':'message-circle'}[i.kind],16) }}{{ i.kind }}</small>
+    <span>{{ i.note }}</span><small>{{ i.day|date_label }}</small>{{ icon('chevron-right',17) }}
+  </a>
+  {% else %}<p class="subtle">Запишите встречу или звонок в карточке человека.</p>{% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Граф связей{% endblock %}
+{% block body %}
+<div class="page-title"><h1>Граф связей</h1>
+{% if contacts|length > 1 %}
+  {% if end and end in neighbors %}
+    <form method="post" action="/contacts/{{ focus }}/links/{{ end }}/delete" data-confirm="Убрать прямую связь между контактами «{{ contacts[focus].name }}» и «{{ contacts[end].name }}»? Обе карточки сохранятся.">
+      {{ token() }}<input type="hidden" name="source" value="graph">
+      <button class="soft">{{ icon('unlink',17) }}Убрать прямую связь</button>
+    </form>
+  {% else %}
+    <button class="soft" data-open="new-link">{{ icon('plus',18) }}Добавить связь</button>
+  {% endif %}
+{% endif %}
+</div>
+<div class="graph-page {{ 'blank' if not focus }}">
+  <section class="card map">
+    {% if end %}
+      <div class="summary" role="status">
+        {% if path|length == 2 %}Прямая связь
+        {% elif path %}{{ steps|length }} {{ plural(steps|length,'связь','связи','связей') }} · {{ path|length-2 }} {{ plural(path|length-2,'посредник','посредника','посредников') }}
+        {% else %}Путь не найден{% endif %}
+      </div>
+    {% endif %}
+    {{ canvas(graph,focus,path,end) }}
+    {% if focus %}<small class="tip">Перетащите узел или выберите человека, чтобы увидеть его связи.</small>{% endif %}
+  </section>
+  {% if focus %}
+  {% set p = contacts[focus] %}
+  <aside class="card" id="choices">
+    {% if contacts|length > 1 %}
+    <form method="get" class="fields path-form">
+      <label>От кого<select name="focus" required>
+        {% for id,c in contacts.items() %}<option value="{{ id }}" {% if id==focus %}selected{% endif %}>{{ c.name }} · {{ c.phone }}</option>{% endfor %}
+      </select></label>
+      <label>К кому<select name="end" required>
+        <option value="">Выберите человека</option>
+        {% for id,c in contacts.items() %}<option value="{{ id }}" {% if id==end %}selected{% endif %} {% if id==focus %}disabled{% endif %}>{{ c.name }} · {{ c.phone }}</option>{% endfor %}
+      </select></label>
+      <button class="primary">{{ icon('route',18) }}Найти путь</button>
+    </form>
+    {% endif %}
+    {% if end %}
+      <div class="row"><h2>{{ 'Кратчайший путь' if path else 'Нет цепочки' }}</h2><a class="square" title="Сбросить путь" aria-label="Сбросить путь" href="/graph?focus={{ focus }}">{{ icon('x',17) }}</a></div>
+      {% if path %}<ol class="route">
+        {% for id in path %}
+        <li><a href="/contacts/{{ id }}" class="person">{{ avatar(contacts[id],34) }}<div><b>{{ contacts[id].name }}</b>{% if not loop.last %}<small>{{ steps[loop.index0] }} ↓</small>{% endif %}</div></a></li>
+        {% endfor %}
+      </ol>
+      {% else %}<p>Между этими контактами пока нет пути. Если они знакомы, добавьте прямую связь.</p>{% endif %}
+    {% else %}
+      <a class="person selected" href="/contacts/{{ focus }}">{{ avatar(p,46) }}<div><h2>{{ p.name }}</h2><small>Открыть карточку ↗</small></div></a>
+      {% if contacts|length == 1 %}
+        <p>Для знакомства нужны два человека.</p>
+        <a class="soft" href="/contacts/new">Добавить второй контакт</a>
+      {% else %}
+      <h3>Прямые связи · {{ neighbors|length }}</h3>
+      {% for id, label in neighbors.items() %}
+      <a href="/graph?focus={{ id }}" class="item person">{{ avatar(contacts[id],38) }}<div><b>{{ contacts[id].name }}</b><small>{{ label }}</small></div></a>
+      {% else %}<p class="subtle">У этого человека пока нет связей.</p>{% endfor %}
+      {% endif %}
+    {% endif %}
+  </aside>
+  {{ link_form(focus,others,'graph',p.name,end) }}
+  {% endif %}
+</div>
+{% if trace is not none and focus %}
+  {% include "graph_details.html" %}
+{% endif %}
+{% endblock %}

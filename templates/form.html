@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Изменить контакт' if p.id else 'Новый контакт' }}{% endblock %}
+{% block body %}
+{% set back = url_for('pages.detail',cid=p.id,**filters) if p.id else url_for('pages.contacts',**filters) %}
+<div class="narrow">
+<a class="back" href="{{ back }}">{{ icon('chevron-left',17) }}{{ p.name if p.id else 'Контакты' }}</a>
+<section class="card editor">
+<h1>{{ self.title() }}</h1>
+{% if errors.conflict %}
+<div class="notice" role="alert">{{ errors.conflict }}
+  <a href="{{ back }}" target="_blank">Сравнить с сохранённой карточкой ↗</a>
+  <p>Скопируйте нужные правки и откройте форму заново.</p>
+</div>
+{% endif %}
+<form method="post" class="fields" enctype="multipart/form-data" id="contact-form">
+  {{ token() }}
+  {% if p.id %}<input type="hidden" name="revision" value="{{ p.revision }}">{% endif %}
+  <script type="application/json" id="known-contacts">{{ existing|tojson }}</script>
+  <div class="picture">
+    <div class="preview">{{ avatar(p,62) if p.photo else icon("user-round",27) }}</div>
+    <div>
+      <label class="picker">{{ icon("image",16) }}{{ "Изменить фото" if p.photo else "Добавить фото" }}
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+      </label>
+      <small>JPEG, PNG или WebP до 5 МБ</small>
+    </div>
+    <button class="square" type="button" aria-label="Отменить выбор фото" title="Отменить выбор фото" id="clear-photo" {% if not p.photo %}hidden{% endif %}>{{ icon('x',17) }}</button>
+    <input type="hidden" name="remove_photo" disabled>
+  </div>
+  <em id="photo-error" role="alert" {% if not errors.photo %}hidden{% endif %}>{{ errors.photo }}</em>
+  {% macro field(key, label, hint, length, type='text', required=true) %}
+  <label>{{ label }}
+    <input type="{{ type }}" name="{{ key }}" maxlength="{{ length }}" placeholder="{{ hint }}" value="{{ p.get(key,'') }}"
+      {% if required %}required{% endif %} {% if errors[key] %}aria-invalid="true"{% endif %} aria-describedby="{{ key }}-error">
+    <em id="{{ key }}-error" {% if not errors[key] %}hidden{% endif %}>{{ errors[key] }}</em>
+  </label>
+  {% endmacro %}
+  {{ field("name","Имя и фамилия","Саша Иванова",80) }}
+  <div class="pair">
+    {{ field("phone","Телефон","+7 900 000-00-00",30,"tel") }}
+    {{ field("email","Электронная почта","sasha@example.org",254,"email") }}
+  </div>
+  <div class="notice" id="match" role="status" hidden></div>
+  <div class="pair">
+    {{ field("role","Чем занимается","Необязательно",90,required=false) }}
+    <label>Круг общения<select name="circle">
+      {% for c in circles %}<option {% if c==p.circle %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+      {% if errors.circle %}<em>{{ errors.circle }}</em>{% endif %}
+    </label>
+  </div>
+  <label>Заметка<textarea name="note" rows="3" maxlength="1500" placeholder="Где познакомились, что важно запомнить">{{ p.note }}</textarea>{% if errors.note %}<em>{{ errors.note }}</em>{% endif %}</label>
+  <label class="inline"><input name="favorite" type="checkbox" {% if p.favorite %}checked{% endif %}>В избранное</label>
+  <div class="row end"><a class="soft" href="{{ back }}">Отмена</a>
+    {% if not errors.conflict %}<button class="primary">{{ 'Сохранить' if p.id else 'Создать контакт' }}</button>{% endif %}
+  </div>
+</form>
+</section>
+</div>
+<script src="/static/contact.js" defer></script>
+{% endblock %}
